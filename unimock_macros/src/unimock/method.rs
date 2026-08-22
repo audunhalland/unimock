@@ -39,7 +39,6 @@ pub enum InputsSyntax {
     FnPattern,
     FnParams,
     EvalPatternMutAsWildcard,
-    EvalPatternAll,
     EvalParams,
 }
 
@@ -451,9 +450,9 @@ impl quote::ToTokens for InputsDestructuring<'_> {
                         continue;
                     }
                     ArgClass::MutImpossible(pat_ident) => match self.syntax {
-                        InputsSyntax::FnPattern
-                        | InputsSyntax::FnParams
-                        | InputsSyntax::EvalPatternAll => pat_ident.to_tokens(tokens),
+                        InputsSyntax::FnPattern | InputsSyntax::FnParams => {
+                            pat_ident.to_tokens(tokens)
+                        }
                         InputsSyntax::EvalParams => {
                             let prefix = &self.attr.prefix;
                             quote! {

@@ -494,82 +494,38 @@ fn def_method_impl(
                 None
             };
 
-            match &receiver {
+            let answer_fn_self = match &receiver {
                 Receiver::MutRef { .. } | Receiver::Pin { .. } => {
-                    let eval_pattern_no_mut = method.inputs_destructuring(
-                        InputsSyntax::EvalPatternMutAsWildcard,
-                        Tupled(true),
-                        attr,
-                    );
-                    let eval_pattern_all = method.inputs_destructuring(
-                        InputsSyntax::EvalPatternAll,
-                        Tupled(true),
-                        attr,
-                    );
-                    let fn_params_tupled =
-                        method.inputs_destructuring(InputsSyntax::FnParams, Tupled(true), attr);
-
-                    let polonius_return_type: syn::Type = match method.method.sig.output.clone() {
-                        syn::ReturnType::Default => syn::parse_quote!(()),
-                        syn::ReturnType::Type(_arrow, ty) => {
-                            util::substitute_lifetimes(*ty, Some(&syn::parse_quote!('polonius)))
-                        }
-                    };
-
-                    let default_impl_input_eval_arm = if default_delegator_call.is_some() {
-                        quote! {
-                            #prefix::private::Continuation::CallDefaultImpl => {
-                                #default_delegator_call
-                            }
-                        }
-                    } else {
-                        quote!()
-                    };
-
-                    quote! {
-                        let (__cont, #eval_pattern_all) = #prefix::polonius::_polonius!(|#self_ref| -> #polonius_return_type {
-                            match #prefix::private::eval::<#mock_fn_path #eval_generic_args>(#self_ref, #inputs_eval_params) {
-                                #prefix::private::Eval::Return(output) => #prefix::polonius::_return!(output),
-                                #prefix::private::Eval::Continue(__cont, #eval_pattern_no_mut) => #prefix::polonius::_exit!((__cont, #fn_params_tupled)),
-                            }
-                        });
-                        match __cont {
-                            #prefix::private::Continuation::Answer(__answer_fn) => {
-                                __answer_fn(__self, #fn_params)
-                            }
-                            #default_impl_input_eval_arm
-                            cont => cont.report(__self)
-                        }
-                    }
+                    quote! { __self }
                 }
-                _ => {
-                    let eval_pattern_no_mut = method.inputs_destructuring(
-                        InputsSyntax::EvalPatternMutAsWildcard,
-                        Tupled(true),
-                        attr,
-                    );
+                _ => quote! { self },
+            };
 
-                    let default_impl_delegate_arm = if method.method.default.is_some() {
-                        Some(quote! {
-                            #prefix::private::Eval::Continue(#prefix::private::Continuation::CallDefaultImpl, #eval_pattern_no_mut) => {
-                                #default_delegator_call
-                            },
-                        })
-                    } else {
-                        None
-                    };
+            let eval_pattern_no_mut = method.inputs_destructuring(
+                InputsSyntax::EvalPatternMutAsWildcard,
+                Tupled(true),
+                attr,
+            );
 
-                    quote_spanned! { span=>
-                        match #prefix::private::eval::<#mock_fn_path #eval_generic_args>(#self_ref, #inputs_eval_params) {
-                            #prefix::private::Eval::Return(output) => output,
-                            #prefix::private::Eval::Continue(#prefix::private::Continuation::Answer(__answer_fn), #eval_pattern_no_mut) => {
-                                __answer_fn(self, #fn_params)
-                            }
-                            #unmock_arm
-                            #default_impl_delegate_arm
-                            #prefix::private::Eval::Continue(cont, _) => cont.report(#self_ref),
-                        }
+            let default_impl_delegate_arm = if method.method.default.is_some() {
+                Some(quote! {
+                    #prefix::private::Eval::Continue(#prefix::private::Continuation::CallDefaultImpl, #eval_pattern_no_mut) => {
+                        #default_delegator_call
+                    },
+                })
+            } else {
+                None
+            };
+
+            quote_spanned! { span=>
+                match #prefix::private::eval::<#mock_fn_path #eval_generic_args>(#self_ref, #inputs_eval_params) {
+                    #prefix::private::Eval::Return(output) => output,
+                    #prefix::private::Eval::Continue(#prefix::private::Continuation::Answer(__answer_fn), #eval_pattern_no_mut) => {
+                        __answer_fn(#answer_fn_self, #fn_params)
                     }
+                    #unmock_arm
+                    #default_impl_delegate_arm
+                    #prefix::private::Eval::Continue(cont, _) => cont.report(#self_ref),
                 }
             }
         }
