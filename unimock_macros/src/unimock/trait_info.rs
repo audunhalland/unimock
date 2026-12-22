@@ -34,7 +34,7 @@ impl<'t> TraitInfo<'t> {
         });
 
         let ident_lit =
-            syn::LitStr::new(&format!("{}", &input_trait.ident), input_trait.ident.span());
+            syn::LitStr::new(&format!("{}", input_trait.ident), input_trait.ident.span());
 
         let (output_trait, trait_path) = if let Some(mirror) = &attr.mirror {
             (None, mirror.clone())

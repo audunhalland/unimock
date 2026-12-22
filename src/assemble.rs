@@ -56,7 +56,7 @@ impl clause::term::Sink for MockAssembler {
                     return Err(
                         format!(
                             "A clause for {path} has already been registered as {old_mode:?}, but got re-registered as {new_mode:?}. They cannot be mixed for the same MockFn.",
-                            path = &entry.get().info.path,
+                            path = entry.get().info.path,
                             old_mode = entry.get().pattern_match_mode,
                             new_mode = pattern_match_mode,
                         ),

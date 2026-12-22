@@ -74,7 +74,7 @@ pub(crate) fn teardown(unimock: &mut Unimock) -> Result<(), Vec<MockError>> {
     }
 
     let mut mock_errors = Vec::new();
-    for (_, fn_mocker) in unimock.shared_state.fn_mockers.iter() {
+    for fn_mocker in unimock.shared_state.fn_mockers.values() {
         fn_mocker.verify(&mut mock_errors);
     }
 
