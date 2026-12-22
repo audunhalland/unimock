@@ -300,7 +300,7 @@ pub fn extract_methods<'s>(
                 },
                 mock_fn_ident: generate_mock_fn_ident(method, index, is_type_generic, attr)?,
                 ident_lit: syn::LitStr::new(
-                    &format!("{}", &method.sig.ident),
+                    &format!("{}", method.sig.ident),
                     method.sig.ident.span(),
                 ),
                 has_default_impl: method.default.is_some(),
