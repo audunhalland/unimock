@@ -404,7 +404,7 @@ fn def_method_impl(
             method.output_structure.wrapping,
             output::OutputWrapping::RpitFuture
         ) {
-            lints.push(quote! { manual_async_fn });
+            lints.push(quote! { clippy::manual_async_fn });
         }
 
         quote! { #[allow(#(#lints),*)] }
